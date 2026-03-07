@@ -147,24 +147,13 @@ contract GaslessFacet is LibModifiersA {
      */
     function unity_08GasslessInfo(address _player) external view returns (UnityGasInfo memory info) {
         AppStorage storage s = LibAppStorage.appStorage();
-        //3.1 Get Personal Address/ msg.sender could be controlling a Personal wallet for Account Abstraction
-        address playerAddress_;
-        try IQF_Storage(s.qfStorage).personalwallet(_player) returns (address resultAddress) {
-            if (resultAddress == address(0)) {
-                playerAddress_ = _player;
-            } else {
-                playerAddress_ = resultAddress;
-            }
-        } catch {
-            playerAddress_ = _player;
+        // 3.1 & 3.2 Get Account Abstraction resolved UID natively from AppStorage
+        address playerAddress_ = _player;
+        if (s.AAwalletControlPersonalWallet[playerAddress_] != address(0)) {
+            playerAddress_ = s.AAwalletControlPersonalWallet[playerAddress_];
         }
         
-        uint256 uid = 0;
-        if (s.qfStorage != address(0)) {
-            try IQF_Storage(s.qfStorage).UIDmain(playerAddress_) returns (uint256 res) {
-                uid = res;
-            } catch { uid = 0; }
-        }
+        uint256 uid = s.addressToUID[playerAddress_];
         // 1. Core State
         info.currentMeterTime = s.gasV2meterTime[uid];
         info.blockTimestamp = block.timestamp;

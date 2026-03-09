@@ -16,17 +16,24 @@ contract A0_QF_RegistrationAccount_A is LibModifiersA {
 
     function registerPlayer() external nonReentrant gasRefund {
         AppStorage storage s = LibAppStorage.appStorage();
-        require(s.addressToUID[msg.sender] == 0, "Wallet already registered");
+        
+        address targetWallet = msg.sender;
+        address personalWallet = s.AAwalletControlPersonalWallet[msg.sender];
+        if (personalWallet != address(0)) {
+            targetWallet = personalWallet;
+        }
+
+        require(s.addressToUID[targetWallet] == 0, "Wallet already registered");
         
         // Counter begins at 1
         s.nextUID++;
         uint256 newUID = s.nextUID;
         
-        s.addressToUID[msg.sender] = newUID;
-        s.uidToWallet[newUID] = msg.sender;
-        s.uid_ownedby[newUID] = msg.sender;
+        s.addressToUID[targetWallet] = newUID;
+        s.uidToWallet[newUID] = targetWallet;
+        s.uid_ownedby[newUID] = targetWallet;
 
-        emit PlayerRegistered(msg.sender, newUID);
+        emit PlayerRegistered(targetWallet, newUID);
     }
 
     function TransferUID_ACCOUNT(address to_new_address) public nonReentrant gasRefund {

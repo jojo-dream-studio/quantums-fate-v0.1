@@ -18,29 +18,11 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
     event PlayerInventoryWeaponsUpdated(uint256 indexed targetUID, uint256[200] ids, uint256[200] amounts);
     event PlayerInventoryAmmoUpdated(uint256 indexed targetUID, uint256[200] ids, uint256[200] amounts);
     event PlayerInventoryPilotsUpdated(uint256 indexed targetUID, uint256[200] ids, uint256[200] amounts);
+    event PassiveResourceUpdated(uint256 indexed targetUID, uint256 mapX, uint256 mapY, PassiveResourceInput data);
 
-    function _getResolvedUID(uint256 targetUID) internal view returns (uint256) {
-        AppStorage storage s = LibAppStorage.appStorage();
-        uint256 callerUID;
-        
-        address personalWallet = s.AAwalletControlPersonalWallet[msg.sender];
-        if (personalWallet != address(0)) {
-            callerUID = s.addressToUID[personalWallet];
-        } else {
-            callerUID = s.addressToUID[msg.sender];
-        }
-        
-        DiamondStorage storage ds = LibDiamond.diamondStorage();
-        if ((s.isAdmin[msg.sender] || msg.sender == ds.contractOwner) && targetUID != 0) {
-            return targetUID;
-        }
-        
-        require(callerUID != 0, "Caller has no registered UID");
-        return callerUID;
-    }
 
     function updateMechaLoadout(uint256 targetUID, MechaLoadoutInput calldata input) external nonReentrant gasRefund {
-        uint256 uid = _getResolvedUID(targetUID);
+        uint256 uid = targetUID;
         AppStorage storage s = LibAppStorage.appStorage();
         
         s.playerLoadouts[uid].mechaIDs = input.mechaIDs;
@@ -53,7 +35,7 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
     }
 
     function buyWorldMapTile_NewTile(uint256 targetUID, uint256 mapX, uint256 mapY, uint256 seed) external nonReentrant gasRefund {
-        uint256 uid = _getResolvedUID(targetUID);
+        uint256 uid = targetUID;
         AppStorage storage s = LibAppStorage.appStorage();
         
         WorldMapTileHistory memory newHistory = WorldMapTileHistory({
@@ -96,7 +78,7 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
     }
 
     function updateBuildingData_LocalMap(uint256 targetUID, BuildingUpdateInput calldata input) external nonReentrant gasRefund {
-        uint256 uid = _getResolvedUID(targetUID);
+        uint256 uid = targetUID;
         
         AppStorage storage s = LibAppStorage.appStorage();
         
@@ -117,7 +99,7 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
     }
 
     function updateCraftingQueue(uint256 targetUID, uint256 mapX, uint256 mapY, CraftingQueueInput calldata input) external nonReentrant gasRefund {
-        uint256 uid = _getResolvedUID(targetUID);
+        uint256 uid = targetUID;
         
         AppStorage storage s = LibAppStorage.appStorage();
         
@@ -143,7 +125,7 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
     }
 
     function editQuestQueue(uint256 targetUID, uint256 questIndex, uint256 questProgress) external nonReentrant gasRefund {
-        uint256 uid = _getResolvedUID(targetUID);
+        uint256 uid = targetUID;
         AppStorage storage s = LibAppStorage.appStorage();
         
         require(questIndex < 10, "Quest index out of bounds");
@@ -153,7 +135,7 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
     }
 
     function updatePlayerInventory_Items(uint256 targetUID, uint256[200] calldata ids, uint256[200] calldata amounts) external nonReentrant gasRefund {
-        uint256 uid = _getResolvedUID(targetUID);
+        uint256 uid = targetUID;
         AppStorage storage s = LibAppStorage.appStorage();
         
         for (uint256 i = 0; i < 200; i++) {
@@ -168,7 +150,7 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
     }
 
     function updatePlayerInventory_Mechas(uint256 targetUID, uint256[200] calldata ids, uint256[200] calldata amounts) external nonReentrant gasRefund {
-        uint256 uid = _getResolvedUID(targetUID);
+        uint256 uid = targetUID;
         AppStorage storage s = LibAppStorage.appStorage();
         
         for (uint256 i = 0; i < 200; i++) {
@@ -183,7 +165,7 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
     }
 
     function updatePlayerInventory_Weapons(uint256 targetUID, uint256[200] calldata ids, uint256[200] calldata amounts) external nonReentrant gasRefund {
-        uint256 uid = _getResolvedUID(targetUID);
+        uint256 uid = targetUID;
         AppStorage storage s = LibAppStorage.appStorage();
         
         for (uint256 i = 0; i < 200; i++) {
@@ -198,7 +180,7 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
     }
 
     function updatePlayerInventory_Ammo(uint256 targetUID, uint256[200] calldata ids, uint256[200] calldata amounts) external nonReentrant gasRefund {
-        uint256 uid = _getResolvedUID(targetUID);
+        uint256 uid = targetUID;
         AppStorage storage s = LibAppStorage.appStorage();
         
         for (uint256 i = 0; i < 200; i++) {
@@ -213,7 +195,7 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
     }
 
     function updatePlayerInventory_Pilots(uint256 targetUID, uint256[200] calldata ids, uint256[200] calldata amounts) external nonReentrant gasRefund {
-        uint256 uid = _getResolvedUID(targetUID);
+        uint256 uid = targetUID;
         AppStorage storage s = LibAppStorage.appStorage();
         
         for (uint256 i = 0; i < 200; i++) {
@@ -225,5 +207,30 @@ contract P0_QF_HandshakingWrite_A is LibModifiersA {
         }
         
         emit PlayerInventoryPilotsUpdated(uid, ids, amounts);
+    }
+
+    function UpdatePassiveResource(uint256 targetUID, uint256 mapX, uint256 mapY, PassiveResourceInput calldata input) external nonReentrant gasRefund {
+        AppStorage storage s = LibAppStorage.appStorage();
+        
+        if (targetUID == 0) {
+            for (uint256 i = 0; i < 150; i++) {
+                if (input.buildingUIDs[i] == 0 && input.resourceIDs[i] == 0) continue;
+                
+                s.worldMapPassiveResources[mapX][mapY].buildingUIDs[i] = input.buildingUIDs[i];
+                s.worldMapPassiveResources[mapX][mapY].resourceIDs[i] = input.resourceIDs[i];
+                s.worldMapPassiveResources[mapX][mapY].lastClaimedTimes[i] = input.lastClaimedTimes[i];
+            }
+            emit PassiveResourceUpdated(0, mapX, mapY, input);
+        } else {
+            uint256 uid = targetUID;
+            for (uint256 i = 0; i < 150; i++) {
+                if (input.buildingUIDs[i] == 0 && input.resourceIDs[i] == 0) continue;
+                
+                s.localMapPassiveResources[uid].buildingUIDs[i] = input.buildingUIDs[i];
+                s.localMapPassiveResources[uid].resourceIDs[i] = input.resourceIDs[i];
+                s.localMapPassiveResources[uid].lastClaimedTimes[i] = input.lastClaimedTimes[i];
+            }
+            emit PassiveResourceUpdated(uid, mapX, mapY, input);
+        }
     }
 }

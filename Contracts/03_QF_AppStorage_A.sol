@@ -99,6 +99,18 @@ struct CraftingQueueInput {
     uint256[100] finishTimes;
 }
 
+struct PassiveResourceInput {
+    uint256[150] buildingUIDs;
+    uint256[150] resourceIDs;
+    uint256[150] lastClaimedTimes;
+}
+
+struct PassiveResourceData {
+    uint256[150] buildingUIDs;
+    uint256[150] resourceIDs;
+    uint256[150] lastClaimedTimes;
+}
+
 
 struct AppStorage {
     // --- Reentrancy Lock ---
@@ -192,6 +204,11 @@ struct AppStorage {
     mapping(uint256 => Building[]) localMapBuildings; // PlayerUID -> Buildings
     mapping(uint256 => uint256[10]) questProgress; 
     mapping(uint256 => CraftingTask[]) craftingQueues; // Map ID -> Queue
+    
+    mapping(uint256 => PassiveResourceData) passiveResources; // OLD: UID (or mapHash) -> PassiveResourceData
+    
+    mapping(uint256 => mapping(uint256 => PassiveResourceData)) worldMapPassiveResources; // NEW: X -> Y -> Data
+    mapping(uint256 => PassiveResourceData) localMapPassiveResources; // NEW: UID -> Data
 }
 
 library LibAppStorage {

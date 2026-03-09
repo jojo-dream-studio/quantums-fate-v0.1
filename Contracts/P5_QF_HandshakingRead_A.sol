@@ -127,9 +127,22 @@ contract P5_QF_HandshakingRead_A {
         isDataLeft = (totalHistory > actualEnd + 1);
     }
 
-    function FetchMapPassiveResource(uint256 mapX, uint256 mapY, uint256 uid) external pure returns (uint256[] memory buildingUIDs, uint256[] memory resourceIDs, uint256[] memory lastClaimedTimes) {
-        // Prototype Stub: Unity awaits the data type bindings. Returns empty.
-        return (new uint256[](0), new uint256[](0), new uint256[](0));
+    function FetchMapPassiveResource(uint256 mapX, uint256 mapY, uint256 uid) external view returns (uint256[150] memory buildingUIDs, uint256[150] memory resourceIDs, uint256[150] memory lastClaimedTimes) {
+        AppStorage storage s = LibAppStorage.appStorage();
+        
+        if (uid == 0) {
+            for (uint256 i = 0; i < 150; i++) {
+                buildingUIDs[i] = s.worldMapPassiveResources[mapX][mapY].buildingUIDs[i];
+                resourceIDs[i] = s.worldMapPassiveResources[mapX][mapY].resourceIDs[i];
+                lastClaimedTimes[i] = s.worldMapPassiveResources[mapX][mapY].lastClaimedTimes[i];
+            }
+        } else {
+            for (uint256 i = 0; i < 150; i++) {
+                buildingUIDs[i] = s.localMapPassiveResources[uid].buildingUIDs[i];
+                resourceIDs[i] = s.localMapPassiveResources[uid].resourceIDs[i];
+                lastClaimedTimes[i] = s.localMapPassiveResources[uid].lastClaimedTimes[i];
+            }
+        }
     }
 
     function FetchMapCraftingData(uint256 mapX, uint256 mapY, uint256 uid, uint256 startIndex, uint256 endIndex) external view returns (uint256[100] memory craftingIDs, uint256[100] memory craftingTypes, uint256[100] memory buildingIndexes, uint256[100] memory amounts, uint256[100] memory finishTimes, bool isDataLeft) {
